@@ -163,15 +163,73 @@ class FrequencyDataProcessor:
         # Show all data - no sampling to ensure all frequency bands are visible
         df_viz = df.sort_values(['Lower_Freq_Hz', 'Upper_Freq_Hz']).reset_index(drop=True)
 
-        # Create color mapping based on primary allocation
-        df_viz['Primary_Allocation'] = df_viz['European Common Allocation and ECA footnotes'].apply(
-            lambda x: str(x).split(',')[0].split('(')[0].strip() if pd.notna(x) else 'Unknown'
-        )
+        # Create color mapping based on application type
+        # Define specific colors for common application types
+        predefined_colors = {
+            'military': '#8B0000',  # Dark red
+            'aeronautical': '#1E90FF',  # Dodger blue
+            'maritime': '#006994',  # Navy blue
+            'amateur': '#32CD32',  # Lime green
+            'broadcasting': '#FF8C00',  # Dark orange
+            'satellite': '#9370DB',  # Medium purple
+            'mobile': '#FF69B4',  # Hot pink
+            'fixed': '#696969',  # Dim gray
+            'radiolocation': '#FFD700',  # Gold
+            'radionavigation': '#00CED1',  # Dark turquoise
+            'space': '#4B0082',  # Indigo
+            'radio astronomy': '#8A2BE2',  # Blue violet
+            'standard frequency': '#DC143C',  # Crimson
+        }
 
-        # Get unique allocations for color mapping
-        unique_allocations = df_viz['Primary_Allocation'].unique()
-        colors_palette = px.colors.qualitative.Set3 + px.colors.qualitative.Pastel + px.colors.qualitative.Dark24
-        color_map = {alloc: colors_palette[i % len(colors_palette)] for i, alloc in enumerate(unique_allocations)}
+        def get_application_category(app_str):
+            """Categorize application based on keywords"""
+            if pd.isna(app_str):
+                return 'Other'
+            app_lower = str(app_str).lower()
+
+            if 'military' in app_lower or 'defence' in app_lower:
+                return 'military'
+            elif 'aeronautical' in app_lower or 'aviation' in app_lower or 'aircraft' in app_lower:
+                return 'aeronautical'
+            elif 'maritime' in app_lower or 'ship' in app_lower or 'vessel' in app_lower:
+                return 'maritime'
+            elif 'amateur' in app_lower:
+                return 'amateur'
+            elif 'broadcast' in app_lower or 'tv' in app_lower or 'radio' in app_lower and 'broadcasting' in app_lower:
+                return 'broadcasting'
+            elif 'satellite' in app_lower or 'space' in app_lower:
+                return 'satellite'
+            elif 'mobile' in app_lower or 'cellular' in app_lower:
+                return 'mobile'
+            elif 'fixed' in app_lower:
+                return 'fixed'
+            elif 'radiolocation' in app_lower or 'radar' in app_lower:
+                return 'radiolocation'
+            elif 'radionavigation' in app_lower or 'navigation' in app_lower:
+                return 'radionavigation'
+            elif 'astronomy' in app_lower:
+                return 'radio astronomy'
+            elif 'standard frequency' in app_lower or 'time signal' in app_lower:
+                return 'standard frequency'
+            else:
+                return 'Other'
+
+        df_viz['Application_Category'] = df_viz['Applications'].apply(get_application_category)
+
+        # Get unique application categories
+        unique_apps = df_viz['Application_Category'].unique()
+
+        # Create color map - use predefined colors where available, generate others
+        colors_palette = px.colors.qualitative.Set3 + px.colors.qualitative.Pastel
+        color_map = {}
+        other_color_idx = 0
+
+        for app in unique_apps:
+            if app in predefined_colors:
+                color_map[app] = predefined_colors[app]
+            else:
+                color_map[app] = colors_palette[other_color_idx % len(colors_palette)]
+                other_color_idx += 1
 
         fig = go.Figure()
 
@@ -198,7 +256,8 @@ class FrequencyDataProcessor:
 
             max_y = max(max_y, y_level)
 
-            color = color_map.get(row['Primary_Allocation'], '#999999')
+            # Get color based on application category
+            color = color_map.get(row['Application_Category'], '#CCCCCC')
 
             # Create a rectangle for each frequency band - stacked vertically for same freq range
             fig.add_trace(go.Scatter(
@@ -212,7 +271,7 @@ class FrequencyDataProcessor:
                 fillcolor=color,
                 line=dict(color='rgba(0,0,0,0.5)', width=1),
                 mode='lines',
-                name=row['Primary_Allocation'],
+                name=row['Application_Category'],
                 hoverinfo='skip',  # Skip hover on the box itself
                 showlegend=False,
                 opacity=0.8
