@@ -282,10 +282,21 @@ class FrequencyDataProcessor:
             notes_text = str(row['Notes']) if pd.notna(row['Notes']) and str(row['Notes']) != 'nan' else ''
             standard_text = str(row['Standard']) if pd.notna(row['Standard']) and str(row['Standard']) != 'nan' else ''
 
+            # Clean allocation text - remove footnote references
+            allocation_text = str(row['European Common Allocation and ECA footnotes'])
+            # Remove all parentheses containing numbers/footnotes:
+            # Matches patterns like (5.54A), (5.11, 4.39, 13.2), (5.60), etc.
+            allocation_clean = re.sub(r'\([^()]*\d[^()]*\)', '', allocation_text)
+            # Clean up extra spaces and commas
+            allocation_clean = re.sub(r'\s*,\s*,', ',', allocation_clean)  # Remove double commas
+            allocation_clean = re.sub(r',\s*$', '', allocation_clean)  # Remove trailing comma
+            allocation_clean = re.sub(r'^\s*,', '', allocation_clean)  # Remove leading comma
+            allocation_clean = re.sub(r'\s+', ' ', allocation_clean).strip()  # Clean up spaces
+
             hovertemplate = f"<b>START: {self.frequency_to_readable(row['Lower_Freq_Hz'])}</b><br>"
             hovertemplate += f"<b>END: {self.frequency_to_readable(row['Upper_Freq_Hz'])}</b><br>"
             hovertemplate += f"<b>Bandwidth:</b> {self.frequency_to_readable(row['Bandwidth_Hz'])}<br><br>"
-            hovertemplate += f"<b>Allocation:</b> {row['European Common Allocation and ECA footnotes']}<br>"
+            hovertemplate += f"<b>Allocation:</b> {allocation_clean}<br>"
             hovertemplate += f"<b>Application:</b> {row['Applications']}"
             if notes_text:
                 hovertemplate += f"<br><b>Notes:</b> {notes_text}"
