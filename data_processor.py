@@ -184,21 +184,9 @@ class FrequencyDataProcessor:
         y_level = 0  # One horizontal line only
 
         for idx, row in df_viz.iterrows():
-            # Create detailed hover text with prominent frequency display
-            hover_text = f"<b style='font-size:16px'>START: {self.frequency_to_readable(row['Lower_Freq_Hz'])}</b><br>"
-            hover_text += f"<b style='font-size:16px'>END: {self.frequency_to_readable(row['Upper_Freq_Hz'])}</b><br>"
-            hover_text += f"<b>Bandwidth:</b> {self.frequency_to_readable(row['Bandwidth_Hz'])}<br><br>"
-            hover_text += f"<b>Allocation:</b> {row['European Common Allocation and ECA footnotes']}<br>"
-            hover_text += f"<b>Application:</b> {row['Applications']}"
-            if pd.notna(row['Notes']) and str(row['Notes']).strip() and str(row['Notes']) != 'nan':
-                hover_text += f"<br><b>Notes:</b> {row['Notes']}"
-            if pd.notna(row['Standard']) and str(row['Standard']).strip() and str(row['Standard']) != 'nan':
-                hover_text += f"<br><b>Standard:</b> {row['Standard']}"
-
             color = color_map.get(row['Primary_Allocation'], '#999999')
 
-            # Create a rectangle for each frequency band - all on same level
-            # Using scatter with mode='lines' and fill to create boxes
+            # Create a rectangle for each frequency band - all on same level (no hover on this)
             fig.add_trace(go.Scatter(
                 x=[row['Lower_Freq_Log'], row['Upper_Freq_Log'],
                    row['Upper_Freq_Log'], row['Lower_Freq_Log'],
@@ -211,10 +199,36 @@ class FrequencyDataProcessor:
                 line=dict(color='rgba(0,0,0,0.5)', width=1),
                 mode='lines',
                 name=row['Primary_Allocation'],
-                hovertext=hover_text,
-                hoverinfo='text',
+                hoverinfo='skip',  # Skip hover on the box itself
                 showlegend=False,
                 opacity=0.8
+            ))
+
+            # Add an invisible bar across the frequency range for hover detection
+            # Build hover template with all details
+            notes_text = str(row['Notes']) if pd.notna(row['Notes']) and str(row['Notes']) != 'nan' else ''
+            standard_text = str(row['Standard']) if pd.notna(row['Standard']) and str(row['Standard']) != 'nan' else ''
+
+            hovertemplate = f"<b>START: {self.frequency_to_readable(row['Lower_Freq_Hz'])}</b><br>"
+            hovertemplate += f"<b>END: {self.frequency_to_readable(row['Upper_Freq_Hz'])}</b><br>"
+            hovertemplate += f"<b>Bandwidth:</b> {self.frequency_to_readable(row['Bandwidth_Hz'])}<br><br>"
+            hovertemplate += f"<b>Allocation:</b> {row['European Common Allocation and ECA footnotes']}<br>"
+            hovertemplate += f"<b>Application:</b> {row['Applications']}"
+            if notes_text:
+                hovertemplate += f"<br><b>Notes:</b> {notes_text}"
+            if standard_text:
+                hovertemplate += f"<br><b>Standard:</b> {standard_text}"
+            hovertemplate += "<extra></extra>"  # Remove trace name
+
+            fig.add_trace(go.Bar(
+                x=[row['Upper_Freq_Log'] - row['Lower_Freq_Log']],
+                y=[y_level],
+                base=row['Lower_Freq_Log'],
+                orientation='h',
+                marker=dict(color='rgba(0,0,0,0)', line=dict(width=0)),  # Invisible
+                width=box_height,
+                hovertemplate=hovertemplate,
+                showlegend=False
             ))
 
         # Update layout for better visualization
