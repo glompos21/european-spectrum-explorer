@@ -250,6 +250,69 @@
             font-weight: 600;
             margin-left: 10px;
         }
+
+        .details-panel {
+            padding: 30px;
+            background: white;
+            border-top: 2px solid #e9ecef;
+            display: none;
+        }
+
+        .details-panel.active {
+            display: block;
+        }
+
+        .details-panel h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .details-label {
+            font-weight: 700;
+            color: #495057;
+            text-align: right;
+        }
+
+        .details-value {
+            color: #212529;
+        }
+
+        .freq-start {
+            color: #0066cc;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .freq-end {
+            color: #cc0066;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .close-details {
+            float: right;
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .close-details:hover {
+            background: #c82333;
+        }
     </style>
 </head>
 <body>
@@ -327,6 +390,15 @@
 
         <div id="chart-container">
             <div id="spectrum-chart"></div>
+        </div>
+
+        <div class="details-panel" id="details-panel">
+            <button class="close-details" onclick="closeDetails()">Close</button>
+            <h3>Frequency Band Details</h3>
+            <div class="details-grid" id="details-content">
+                <div class="details-label">Click on a frequency band to see details</div>
+                <div class="details-value"></div>
+            </div>
         </div>
 
         <div class="stats-container" id="stats-container" style="display: none;">
@@ -445,14 +517,47 @@
                 });
         }
 
-        // Add click handler for chart to show details
-        document.getElementById('spectrum-chart').on('plotly_click', function(data) {
-            if (data.points && data.points.length > 0) {
-                const point = data.points[0];
-                console.log('Clicked frequency band:', point);
-                // Could implement a modal here to show detailed information
-            }
-        });
+        function showDetails(customdata) {
+            const detailsPanel = document.getElementById('details-panel');
+            const detailsContent = document.getElementById('details-content');
+
+            // customdata: [lower_freq, upper_freq, bandwidth, allocation, application, notes, standard]
+            const html = `
+                <div class="details-label">Start Frequency:</div>
+                <div class="details-value freq-start">${customdata[0]}</div>
+
+                <div class="details-label">End Frequency:</div>
+                <div class="details-value freq-end">${customdata[1]}</div>
+
+                <div class="details-label">Bandwidth:</div>
+                <div class="details-value"><strong>${customdata[2]}</strong></div>
+
+                <div class="details-label">Allocation:</div>
+                <div class="details-value">${customdata[3]}</div>
+
+                <div class="details-label">Application:</div>
+                <div class="details-value">${customdata[4]}</div>
+
+                ${customdata[5] && customdata[5] !== 'nan' ? `
+                    <div class="details-label">Notes:</div>
+                    <div class="details-value">${customdata[5]}</div>
+                ` : ''}
+
+                ${customdata[6] && customdata[6] !== 'nan' ? `
+                    <div class="details-label">Standard:</div>
+                    <div class="details-value">${customdata[6]}</div>
+                ` : ''}
+            `;
+
+            detailsContent.innerHTML = html;
+            detailsPanel.classList.add('active');
+            detailsPanel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeDetails() {
+            const detailsPanel = document.getElementById('details-panel');
+            detailsPanel.classList.remove('active');
+        }
     </script>
 </body>
 </html>

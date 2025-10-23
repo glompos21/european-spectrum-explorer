@@ -179,32 +179,25 @@ class FrequencyDataProcessor:
 
         fig = go.Figure()
 
-        # Use two horizontal levels to distribute bands and reduce overlap
-        box_height = 0.8
-        y_levels = [0, 1.5]  # Two horizontal lines
-
-        # Track which frequencies are occupied on each level to minimize overlap
-        level_occupied = {0: [], 1: []}
+        # Single horizontal level for all bands
+        box_height = 1.0
+        y_level = 0  # One horizontal line only
 
         for idx, row in df_viz.iterrows():
             # Create detailed hover text with prominent frequency display
-            hover_text = f"<b style='font-size:14px'>━━━ FREQUENCY BAND ━━━</b><br>"
-            hover_text += f"<b style='font-size:13px; color:#0066cc'>START: {self.frequency_to_readable(row['Lower_Freq_Hz'])}</b><br>"
-            hover_text += f"<b style='font-size:13px; color:#cc0066'>END: {self.frequency_to_readable(row['Upper_Freq_Hz'])}</b><br>"
-            hover_text += f"<b>Bandwidth:</b> {self.frequency_to_readable(row['Bandwidth_Hz'])}<br>"
-            hover_text += f"<br><b>Allocation:</b> {row['European Common Allocation and ECA footnotes']}<br>"
-            hover_text += f"<b>Application:</b> {row['Applications']}<br>"
-            if pd.notna(row['Notes']) and str(row['Notes']).strip():
-                hover_text += f"<b>Notes:</b> {row['Notes']}<br>"
-            if pd.notna(row['Standard']) and str(row['Standard']).strip():
-                hover_text += f"<b>Standard:</b> {row['Standard']}"
+            hover_text = f"<b style='font-size:16px'>START: {self.frequency_to_readable(row['Lower_Freq_Hz'])}</b><br>"
+            hover_text += f"<b style='font-size:16px'>END: {self.frequency_to_readable(row['Upper_Freq_Hz'])}</b><br>"
+            hover_text += f"<b>Bandwidth:</b> {self.frequency_to_readable(row['Bandwidth_Hz'])}<br><br>"
+            hover_text += f"<b>Allocation:</b> {row['European Common Allocation and ECA footnotes']}<br>"
+            hover_text += f"<b>Application:</b> {row['Applications']}"
+            if pd.notna(row['Notes']) and str(row['Notes']).strip() and str(row['Notes']) != 'nan':
+                hover_text += f"<br><b>Notes:</b> {row['Notes']}"
+            if pd.notna(row['Standard']) and str(row['Standard']).strip() and str(row['Standard']) != 'nan':
+                hover_text += f"<br><b>Standard:</b> {row['Standard']}"
 
             color = color_map.get(row['Primary_Allocation'], '#999999')
 
-            # Choose which level to place this band on (alternate or check for overlap)
-            y_level = y_levels[idx % 2]  # Simple alternating pattern
-
-            # Create a rectangle for each frequency band
+            # Create a rectangle for each frequency band - all on same level
             # Using scatter with mode='lines' and fill to create boxes
             fig.add_trace(go.Scatter(
                 x=[row['Lower_Freq_Log'], row['Upper_Freq_Log'],
@@ -221,7 +214,7 @@ class FrequencyDataProcessor:
                 hovertext=hover_text,
                 hoverinfo='text',
                 showlegend=False,
-                opacity=0.85
+                opacity=0.8
             ))
 
         # Update layout for better visualization
@@ -249,14 +242,21 @@ class FrequencyDataProcessor:
                 gridcolor='white',
                 showgrid=False,
                 zeroline=False,
-                range=[-1, 3]
+                range=[-1.5, 1.5]
             ),
-            height=500,
+            height=300,
             hovermode='closest',
             plot_bgcolor='white',
             paper_bgcolor='#f8f9fa',
             showlegend=False,
-            margin=dict(l=80, r=50, t=100, b=80)
+            margin=dict(l=80, r=50, t=100, b=80),
+            hoverlabel=dict(
+                bgcolor='#2c3e50',
+                font_size=14,
+                font_family="Arial, sans-serif",
+                font_color='white',
+                bordercolor='white'
+            )
         )
 
         return fig
