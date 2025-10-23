@@ -160,12 +160,8 @@ class FrequencyDataProcessor:
             )
             return fig
 
-        # Don't sample - show all data but limit display
-        df_viz = df.sort_values('Lower_Freq_Hz').reset_index(drop=True)
-
-        # Limit to reasonable number for performance
-        if len(df_viz) > 1000:
-            df_viz = df_viz.sample(n=1000, random_state=42).sort_values('Lower_Freq_Hz').reset_index(drop=True)
+        # Show all data - no sampling to ensure all frequency bands are visible
+        df_viz = df.sort_values(['Lower_Freq_Hz', 'Upper_Freq_Hz']).reset_index(drop=True)
 
         # Create color mapping based on primary allocation
         df_viz['Primary_Allocation'] = df_viz['European Common Allocation and ECA footnotes'].apply(
@@ -179,14 +175,32 @@ class FrequencyDataProcessor:
 
         fig = go.Figure()
 
-        # Single horizontal level for all bands
-        box_height = 1.0
-        y_level = 0  # One horizontal line only
+        # Track y-position for each unique frequency range
+        # Key: (lower_freq, upper_freq), Value: current y position
+        freq_range_y_positions = {}
+        box_height = 0.8
+        vertical_spacing = 0.1
+        max_y = 0
 
         for idx, row in df_viz.iterrows():
+            # Create a unique key for this frequency range
+            freq_key = (row['Lower_Freq_Hz'], row['Upper_Freq_Hz'])
+
+            # Determine y position - stack if same frequency range
+            if freq_key in freq_range_y_positions:
+                # Same frequency range - stack on top
+                y_level = freq_range_y_positions[freq_key] + box_height + vertical_spacing
+                freq_range_y_positions[freq_key] = y_level
+            else:
+                # New frequency range - start at y=0
+                y_level = 0
+                freq_range_y_positions[freq_key] = y_level
+
+            max_y = max(max_y, y_level)
+
             color = color_map.get(row['Primary_Allocation'], '#999999')
 
-            # Create a rectangle for each frequency band - all on same level (no hover on this)
+            # Create a rectangle for each frequency band - stacked vertically for same freq range
             fig.add_trace(go.Scatter(
                 x=[row['Lower_Freq_Log'], row['Upper_Freq_Log'],
                    row['Upper_Freq_Log'], row['Lower_Freq_Log'],
@@ -256,9 +270,9 @@ class FrequencyDataProcessor:
                 gridcolor='white',
                 showgrid=False,
                 zeroline=False,
-                range=[-1.5, 1.5]
+                range=[-1, max_y + 2]
             ),
-            height=300,
+            height=max(400, min(1200, int((max_y + 3) * 50))),
             hovermode='closest',
             plot_bgcolor='white',
             paper_bgcolor='#f8f9fa',
