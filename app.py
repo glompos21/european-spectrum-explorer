@@ -5,6 +5,7 @@ Web application for visualizing the ECA frequency allocation table
 """
 
 from flask import Flask, render_template, jsonify, request
+from flask_compress import Compress
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
@@ -12,6 +13,7 @@ from data_processor import FrequencyDataProcessor
 import json
 
 app = Flask(__name__)
+Compress(app)
 
 # Initialize data processor
 processor = FrequencyDataProcessor('ECA_Table_2025-10-23.csv')
